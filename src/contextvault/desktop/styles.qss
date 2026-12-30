@@ -1,0 +1,76 @@
+QWidget {
+    background-color: #1e1f22;
+    color: #dfe1e5;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 10pt;
+}
+
+QMainWindow, QDialog, #quickLauncher {
+    background-color: #1e1f22;
+}
+
+#quickLauncher {
+    border: 1px solid #45474a;
+    border-radius: 14px;
+}
+
+#launcherHeading {
+    color: #f0f0f0;
+    font-size: 13pt;
+    font-weight: 600;
+}
+
+#launcherStatus, #variablesLabel {
+    color: #a7a9ad;
+    font-size: 9pt;
+}
+
+QLineEdit, QTextEdit, QTextBrowser, QListWidget {
+    background-color: #2b2d30;
+    border: 1px solid #45474a;
+    border-radius: 6px;
+    padding: 7px;
+    selection-background-color: #365880;
+}
+
+QLineEdit:focus, QTextEdit:focus, QListWidget:focus {
+    border-color: #589df6;
+}
+
+QListWidget::item {
+    padding: 8px;
+    border-radius: 4px;
+}
+
+QListWidget::item:selected {
+    background-color: #365880;
+    color: #ffffff;
+}
+
+QPushButton {
+    background-color: #365880;
+    border: 1px solid #456b96;
+    border-radius: 6px;
+    padding: 7px 12px;
+}
+
+QPushButton:hover {
+    background-color: #426b9e;
+}
+
+QPushButton:pressed {
+    background-color: #2f4d70;
+}
+
+QPushButton:disabled {
+    color: #77797c;
+    background-color: #292a2d;
+}
+
+QCheckBox, QLabel {
+    background-color: transparent;
+}
+
+QSplitter::handle {
+    background-color: #3c3e41;
+}

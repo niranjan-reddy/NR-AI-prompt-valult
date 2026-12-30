@@ -1,0 +1,49 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build and test the installer
+        shell: powershell
+        run: .\build\build_windows.ps1 -Python python
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ContextVault-Windows-Installer-v1.0.0
+          path: build/output/ContextVault-Setup-v1.0.0.exe
+          if-no-files-found: error
+
+      - name: Upload onedir application
+        uses: actions/upload-artifact@v4
+        with:
+          name: ContextVault-Windows-Onedir-v1.0.0
+          path: dist/ContextVault/
+          if-no-files-found: error

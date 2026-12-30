@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ContextVault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    body { background: radial-gradient(ellipse at top, #202a3a 0%, #111827 55%, #0b1120 100%); }
+    textarea { resize: vertical; }
+    dialog::backdrop { background: rgb(2 6 23 / .75); backdrop-filter: blur(3px); }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased">
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[.25em] text-sky-300">Local-first prompt library</p>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">ContextVault</h1>
+        <p class="mt-2 text-sm text-slate-400">{{ snippets|length }} snippets · shared with your desktop vault</p>
+      </div>
+      <button class="rounded-xl bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 shadow-lg shadow-sky-950/30 hover:bg-sky-400" type="button" onclick="newSnippet()">＋ New snippet</button>
+    </header>
+
+    <section class="mb-6 rounded-xl border border-amber-900/70 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
+      LAN access is disabled by default. Setting <code class="rounded bg-black/30 px-1">CONTEXTVAULT_WEB_HOST=0.0.0.0</code> exposes this unauthenticated vault to your network. Clipboard APIs may be restricted by mobile browsers over local HTTP; use the fallback copy prompt if needed.
+    </section>
+
+    <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(21rem,0.8fr)]">
+      <div class="space-y-4">
+        <div class="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-4 sm:flex-row">
+          <label class="sr-only" for="search">Search snippets</label>
+          <input id="search" name="q" type="search" placeholder="Search title, content, category, or tags…" autocomplete="off"
+                 class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2.5 outline-none ring-sky-400 placeholder:text-slate-500 focus:ring-2"
+                 hx-get="/api/snippets" hx-trigger="input changed delay:180ms, search" hx-target="#snippet-results" hx-swap="innerHTML"
+                 hx-include="#category-filter">
+          <label class="sr-only" for="category-filter">Filter by category</label>
+          <select id="category-filter" name="category" class="rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400"
+                  hx-get="/api/snippets" hx-trigger="change" hx-target="#snippet-results" hx-swap="innerHTML" hx-include="#search">
+            <option value="">All categories</option>
+            {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+          </select>
+        </div>
+        <div id="snippet-results" class="space-y-3" aria-live="polite">
+          {% include "snippet_list.html" %}
+        </div>
+      </div>
+
+      <section class="h-fit rounded-xl border border-slate-700 bg-slate-900/80 p-5 shadow-xl shadow-black/20" aria-labelledby="editor-heading">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 id="editor-heading" class="text-lg font-semibold">Snippet editor</h2>
+            <p class="text-xs text-slate-400">Markdown content and <code>{{"{{variable}}"}}</code> placeholders are supported.</p>
+          </div>
+          <button id="delete-button" class="hidden rounded-lg border border-rose-900 px-3 py-2 text-sm text-rose-300 hover:bg-rose-950/50" type="button" onclick="deleteSnippet()">Delete</button>
+        </div>
+        <form id="snippet-form" class="space-y-3" onsubmit="saveSnippet(event)">
+          <input id="snippet-id" type="hidden">
+          <label class="block text-sm text-slate-300" for="snippet-title">Title</label>
+          <input id="snippet-title" required maxlength="200" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400" placeholder="Snippet title">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div><label class="mb-1 block text-sm text-slate-300" for="snippet-category">Category</label><input id="snippet-category" maxlength="100" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400" value="General"></div>
+            <div><label class="mb-1 block text-sm text-slate-300" for="snippet-tags">Tags</label><input id="snippet-tags" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400" placeholder="comma, separated"></div>
+          </div>
+          <label class="block text-sm text-slate-300" for="snippet-content">Markdown prompt</label>
+          <textarea id="snippet-content" required rows="9" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 font-mono text-sm leading-6 outline-none focus:ring-2 focus:ring-sky-400" placeholder="Write your prompt. Use {{"{{project}}"}} for fillable values."></textarea>
+          <label class="flex items-center gap-2 text-sm text-slate-300"><input id="snippet-favorite" type="checkbox" class="accent-sky-400"> Favorite</label>
+          <div><p class="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Content preview</p><pre id="content-preview" class="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950/70 p-3 text-sm text-slate-300"></pre></div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button class="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800" type="button" onclick="newSnippet()">Clear</button>
+            <button class="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400" type="submit">Save snippet</button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="variable-dialog" class="w-[min(92vw,34rem)] rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl">
+    <form method="dialog" class="p-5">
+      <h2 id="variable-heading" class="text-lg font-semibold">Fill prompt variables</h2>
+      <div id="variable-fields" class="mt-4 space-y-3"></div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button class="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800" value="cancel">Cancel</button>
+        <button class="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400" id="render-button" type="button">Render and copy</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="clipboard-dialog" class="w-[min(92vw,42rem)] rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl">
+    <h2 class="text-lg font-semibold">Copy prompt manually</h2>
+    <p class="mt-2 text-sm text-slate-400">Clipboard access is restricted in this browser. The prompt is selected below; press Ctrl+C or use your device’s Copy command.</p>
+    <textarea id="clipboard-fallback" readonly rows="8" class="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm"></textarea>
+    <div class="mt-3 flex justify-end"><button class="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800" type="button" onclick="document.getElementById('clipboard-dialog').close()">Close</button></div>
+  </dialog>
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-lg border border-slate-600 bg-slate-900 px-4 py-3 text-sm shadow-xl" role="status" aria-live="polite"></div>
+
+  {% raw %}
+  <script>
+    const snippetCache = new Map();
+    let activeRenderId = null;
+    const variablesPattern = /{{\s*([A-Za-z_][A-Za-z0-9_]*)\s*}}/g;
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'border-rose-700', 'text-rose-200');
+      if (isError) toast.classList.add('border-rose-700', 'text-rose-200');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, {headers: {'Content-Type': 'application/json', ...(options.headers || {})}, ...options});
+      if (!response.ok) {
+        let detail = `Request failed (${response.status})`;
+        try { const body = await response.json(); detail = body.detail || detail; } catch (_) {}
+        throw new Error(Array.isArray(detail) ? detail.map(item => item.msg).join(', ') : detail);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    function newSnippet() {
+      document.getElementById('snippet-form').reset();
+      document.getElementById('snippet-id').value = '';
+      document.getElementById('snippet-category').value = 'General';
+      document.getElementById('editor-heading').textContent = 'Snippet editor';
+      document.getElementById('delete-button').classList.add('hidden');
+      updatePreview();
+    }
+
+    async function editSnippet(id) {
+      try {
+        const snippet = snippetCache.get(Number(id)) || await api(`/api/snippets/${id}`, {method: 'GET', headers: {Accept: 'application/json'}});
+        if (!snippet) throw new Error('Snippet not found. Refresh the list and try again.');
+        document.getElementById('snippet-id').value = snippet.id;
+        document.getElementById('snippet-title').value = snippet.title;
+        document.getElementById('snippet-content').value = snippet.content;
+        document.getElementById('snippet-category').value = snippet.category;
+        document.getElementById('snippet-tags').value = snippet.tags;
+        document.getElementById('snippet-favorite').checked = snippet.is_favorite;
+        document.getElementById('editor-heading').textContent = 'Edit snippet';
+        document.getElementById('delete-button').classList.remove('hidden');
+        updatePreview();
+        document.getElementById('snippet-title').focus();
+      } catch (error) { showToast(error.message, true); }
+    }
+
+    async function saveSnippet(event) {
+      event.preventDefault();
+      const id = document.getElementById('snippet-id').value;
+      const payload = {
+        title: document.getElementById('snippet-title').value,
+        content: document.getElementById('snippet-content').value,
+        category: document.getElementById('snippet-category').value || 'General',
+        tags: document.getElementById('snippet-tags').value.split(',').map(tag => tag.trim()).filter(Boolean),
+        is_favorite: document.getElementById('snippet-favorite').checked
+      };
+      try {
+        await api(id ? `/api/snippets/${id}` : '/api/snippets', {method: id ? 'PUT' : 'POST', body: JSON.stringify(payload)});
+        showToast(id ? 'Snippet updated' : 'Snippet created');
+        newSnippet();
+        htmx.trigger(document.getElementById('search'), 'search');
+      } catch (error) { showToast(error.message, true); }
+    }
+
+    async function deleteSnippet() {
+      const id = document.getElementById('snippet-id').value;
+      if (!id || !confirm('Delete this snippet? This cannot be undone.')) return;
+      try {
+        await api(`/api/snippets/${id}`, {method: 'DELETE'});
+        snippetCache.delete(Number(id));
+        newSnippet();
+        htmx.trigger(document.getElementById('search'), 'search');
+        showToast('Snippet deleted');
+      } catch (error) { showToast(error.message, true); }
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied to clipboard');
+          return;
+        }
+        const fallback = document.createElement('textarea');
+        fallback.value = text;
+        fallback.setAttribute('readonly', '');
+        fallback.style.position = 'fixed';
+        fallback.style.opacity = '0';
+        document.body.appendChild(fallback);
+        fallback.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); }
+        finally { fallback.remove(); }
+        if (copied) showToast('Copied to clipboard');
+        else showManualCopy(text);
+      } catch (error) {
+        showManualCopy(text);
+      }
+    }
+
+    function showManualCopy(text) {
+      const dialog = document.getElementById('clipboard-dialog');
+      const field = document.getElementById('clipboard-fallback');
+      field.value = text;
+      dialog.showModal();
+      field.focus();
+      field.select();
+    }
+
+    async function renderSnippet(id) {
+      try {
+        const snippet = await api(`/api/snippets/${id}`, {method: 'GET', headers: {Accept: 'application/json'}});
+        if (!snippet) throw new Error('Snippet not found. Refresh the list and try again.');
+        snippetCache.set(Number(id), snippet);
+        const variables = [...new Set(snippet.content.matchAll(variablesPattern))].map(match => match[1]);
+        if (!variables.length) {
+          const rendered = await api(`/api/snippets/${id}/render`, {method: 'POST', body: JSON.stringify({values: {}})});
+          await copyText(rendered.text);
+          return;
+        }
+        activeRenderId = Number(id);
+        document.getElementById('variable-heading').textContent = `Fill variables · ${snippet.title}`;
+        const fields = document.getElementById('variable-fields');
+        fields.replaceChildren();
+        for (const variable of variables) {
+          const label = document.createElement('label');
+          label.className = 'block text-sm text-slate-300';
+          label.textContent = variable;
+          const input = document.createElement('textarea');
+          input.name = variable;
+          input.rows = 2;
+          input.className = 'mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400';
+          label.appendChild(input);
+          fields.appendChild(label);
+        }
+        document.getElementById('variable-dialog').showModal();
+        document.getElementById('variable-fields').querySelector('textarea').focus();
+      } catch (error) { showToast(error.message, true); }
+    }
+
+    document.getElementById('render-button').addEventListener('click', async () => {
+      if (activeRenderId === null) return;
+      const values = Object.fromEntries([...document.querySelectorAll('#variable-fields textarea')].map(input => [input.name, input.value]));
+      try {
+        const rendered = await api(`/api/snippets/${activeRenderId}/render`, {method: 'POST', body: JSON.stringify({values})});
+        document.getElementById('variable-dialog').close();
+        await copyText(rendered.text);
+      } catch (error) { showToast(error.message, true); }
+    });
+
+    function updatePreview() {
+      document.getElementById('content-preview').textContent = document.getElementById('snippet-content').value;
+    }
+    document.getElementById('snippet-content').addEventListener('input', updatePreview);
+
+    document.body.addEventListener('htmx:afterSwap', event => {
+      if (event.detail.target.id !== 'snippet-results') return;
+      snippetCache.clear();
+    });
+    document.body.addEventListener('htmx:afterRequest', event => {
+      if (!event.detail.successful || event.detail.target?.id !== 'snippet-results') return;
+      const query = document.getElementById('search').value;
+      const category = document.getElementById('category-filter').value;
+      fetch(`/api/snippets?${new URLSearchParams({q: query, category})}`, {headers: {Accept: 'application/json'}})
+        .then(response => response.json())
+        .then(data => data.snippets.forEach(snippet => snippetCache.set(Number(snippet.id), snippet)))
+        .catch(() => {});
+    });
+  </script>
+  {% endraw %}
+</body>
+</html>

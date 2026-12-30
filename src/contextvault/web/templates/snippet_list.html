@@ -1,0 +1,20 @@
+{% if snippets %}
+  {% for snippet in snippets %}
+  <article class="snippet-card rounded-xl border border-slate-700 bg-slate-900/80 p-4 shadow-sm" data-snippet-id="{{ snippet.id }}">
+    <div class="flex items-start justify-between gap-3">
+      <button class="min-w-0 flex-1 text-left" type="button" onclick="editSnippet({{ snippet.id }})">
+        <h3 class="truncate font-semibold text-slate-100">{{ snippet.title }}</h3>
+        <p class="mt-1 text-xs text-slate-400">{{ snippet.category }}{% if snippet.tags %} · {{ snippet.tags }}{% endif %}</p>
+      </button>
+      <div class="flex shrink-0 gap-2">
+        <button class="rounded-lg border border-slate-600 px-3 py-1.5 text-xs hover:bg-slate-700" type="button" onclick="renderSnippet({{ snippet.id }})">Copy</button>
+        <button class="rounded-lg border border-slate-600 px-3 py-1.5 text-xs hover:bg-slate-700" type="button" onclick="editSnippet({{ snippet.id }})">Edit</button>
+      </div>
+    </div>
+    <pre class="mt-3 max-h-32 overflow-auto whitespace-pre-wrap break-words text-sm text-slate-300">{{ snippet.content }}</pre>
+    {% if snippet.is_favorite %}<span class="mt-3 inline-block text-xs text-amber-300">★ Favorite</span>{% endif %}
+  </article>
+  {% endfor %}
+{% else %}
+  <p class="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">No snippets match this search.</p>
+{% endif %}

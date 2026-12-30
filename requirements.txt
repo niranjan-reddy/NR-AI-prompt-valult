@@ -1,0 +1,13 @@
+PySide6
+fastapi
+uvicorn
+jinja2
+python-multipart
+pyperclip
+pynput
+platformdirs
+pydantic
+pytest
+pyinstaller
+httpx2
+Pillow
