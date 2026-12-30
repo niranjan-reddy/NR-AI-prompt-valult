@@ -1,41 +1,46 @@
-# Python bytecode, environments, and test/tool caches
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
 *$py.class
-.Python
-.venv/
-venv/
-env/
-ENV/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
-*.egg-info/
-dist/
-build/lib/
-build/bdist.*
 
-# ContextVault local data and secrets
-*.db
-*.sqlite
-*.sqlite3
-*.sqlite-shm
-*.sqlite-wal
+# Virtual environments and local configuration
+.venv/
+venv/
+env/
+ENV/
 .env
 .env.*
 !.env.example
+
+# Python packaging and PyInstaller output
+/build/lib/
+/build/bdist.*/
+/build/temp.*/
+/dist/
+*.egg-info/
+*.egg
+
+# Local databases and logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
 *.log
 
-# Generated packaging assets and outputs (keep build scripts/specs tracked)
-/build/ContextVault.ico
-/build/ContextVault/
-/build/output/
-/build/validation-*/
-
-# IDE and operating-system files
+# Editor and OS files
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+.junie/

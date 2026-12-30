@@ -1,4 +1,4 @@
-"""Generate the ContextVault application icon for Windows packaging."""
+"""Generate ContextVault icons for Windows and Linux packaging."""
 
 from __future__ import annotations
 
@@ -11,9 +11,7 @@ from PIL import Image, ImageDraw
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 
-def create_icon(output_path: Path) -> Path:
-    """Draw and save a clean multi-resolution ICO file."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+def _draw_icon() -> Image.Image:
     image = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
 
@@ -27,7 +25,22 @@ def create_icon(output_path: Path) -> Path:
     draw.ellipse((157, 176, 176, 195), fill="#171b24")
     draw.line(((166, 162), (166, 176)), fill="#e6edf7", width=5)
 
+    return image
+
+
+def create_icon(output_path: Path) -> Path:
+    """Draw and save a clean multi-resolution ICO file."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    image = _draw_icon()
     image.save(output_path, format="ICO", sizes=[(size, size) for size in ICON_SIZES])
+    return output_path
+
+
+def create_png(output_path: Path) -> Path:
+    """Draw and save a 256-pixel PNG icon for Linux desktops."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    image = _draw_icon()
+    image.save(output_path, format="PNG")
     return output_path
 
 
@@ -35,9 +48,14 @@ def main() -> None:
     """Parse the output path and generate the icon."""
     default_path = Path(__file__).resolve().with_name("ContextVault.ico")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=default_path, help="Destination .ico file")
+    parser.add_argument("--output", type=Path, default=default_path, help="Destination .ico or .png file")
     arguments = parser.parse_args()
-    output_path = create_icon(arguments.output)
+    if arguments.output.suffix.lower() == ".png":
+        output_path = create_png(arguments.output)
+    elif arguments.output.suffix.lower() == ".ico":
+        output_path = create_icon(arguments.output)
+    else:
+        parser.error("The output filename must end with .ico or .png")
     print(f"Created {output_path}")
 
 

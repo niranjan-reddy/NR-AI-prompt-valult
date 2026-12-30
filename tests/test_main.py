@@ -1,9 +1,12 @@
 """Tests for desktop startup wiring without opening native windows or sockets."""
 
+import pytest
+
 from contextvault import main as main_module
 
 
-def test_main_starts_ui_components_and_daemon_web_server(tmp_path, monkeypatch):
+@pytest.mark.parametrize("has_system_tray", [True, False])
+def test_main_starts_ui_components_and_daemon_web_server(tmp_path, monkeypatch, has_system_tray):
     events = []
 
     class Signal:
@@ -50,6 +53,10 @@ def test_main_starts_ui_components_and_daemon_web_server(tmp_path, monkeypatch):
             events.append(("launcher-toggle", True))
 
     class Manager:
+        def __init__(self, _repository, open_launcher, quit_on_close):
+            self.open_launcher = open_launcher
+            self.quit_on_close = quit_on_close
+
         def show(self):
             events.append(("manager-show", True))
 
@@ -73,6 +80,11 @@ def test_main_starts_ui_components_and_daemon_web_server(tmp_path, monkeypatch):
         def hide(self):
             events.append(("tray-hide", True))
 
+    class SystemTrayIcon:
+        @staticmethod
+        def isSystemTrayAvailable():
+            return has_system_tray
+
     class WebServer:
         def __init__(self, config):
             self.config = config
@@ -92,9 +104,17 @@ def test_main_starts_ui_components_and_daemon_web_server(tmp_path, monkeypatch):
     stylesheet = tmp_path / "styles.qss"
     stylesheet.write_text("QWidget {}", encoding="utf-8")
     monkeypatch.setattr(main_module, "QApplication", Application)
+    monkeypatch.setattr(main_module, "QSystemTrayIcon", SystemTrayIcon)
     monkeypatch.setattr(main_module, "SnippetRepository", Repository)
     monkeypatch.setattr(main_module, "QuickLauncher", lambda _repository: Launcher())
-    monkeypatch.setattr(main_module, "VaultManagerWindow", lambda _repository: Manager())
+    managers = []
+
+    def create_manager(repository, **kwargs):
+        manager = Manager(repository, **kwargs)
+        managers.append(manager)
+        return manager
+
+    monkeypatch.setattr(main_module, "VaultManagerWindow", create_manager)
     monkeypatch.setattr(main_module, "GlobalHotkey", Hotkey)
     monkeypatch.setattr(main_module, "ContextVaultTray", Tray)
     monkeypatch.setattr(main_module, "STYLESHEET_PATH", stylesheet)
@@ -109,6 +129,15 @@ def test_main_starts_ui_components_and_daemon_web_server(tmp_path, monkeypatch):
     assert main_module.WEB_HOST == "127.0.0.1"
     assert main_module.WEB_PORT == 8765
     assert ("hotkey-start", True) in events
-    assert ("tray-show", True) in events
+    assert managers[0].open_launcher
+    if has_system_tray:
+        assert ("tray-show", True) in events
+        assert managers[0].quit_on_close is None
+        assert ("manager-show", True) not in events
+    else:
+        assert ("manager-show", True) in events
+        assert managers[0].quit_on_close == Application.instance_value.quit
+        assert ("tray-show", True) not in events
+        assert ("quit-on-last-window", True) in events
     assert ("hotkey-stop", True) in events
-    assert ("tray-hide", True) in events
+    assert (("tray-hide", True) in events) == has_system_tray

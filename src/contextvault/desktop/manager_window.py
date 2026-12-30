@@ -1,5 +1,6 @@
 """Full vault management window with filters, editor, preview, and backups."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -32,9 +33,16 @@ from contextvault.db.repository import SnippetRepository
 class VaultManagerWindow(QMainWindow):
     """Edit and organize snippets in a three-pane management interface."""
 
-    def __init__(self, repository: SnippetRepository, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        repository: SnippetRepository,
+        parent: QWidget | None = None,
+        open_launcher: Callable[[], None] | None = None,
+        quit_on_close: Callable[[], None] | None = None,
+    ) -> None:
         super().__init__(parent)
         self.repository = repository
+        self._quit_on_close = quit_on_close
         self._current_id: int | None = None
         self._is_new = False
         self._dirty = False
@@ -112,8 +120,13 @@ class VaultManagerWindow(QMainWindow):
         self.delete_button.clicked.connect(self._delete)
         self.export_button = QPushButton("Export Vault…")
         self.export_button.clicked.connect(self.export_folder)
+        self.launcher_button = QPushButton("Open Quick Launcher")
+        self.launcher_button.setEnabled(open_launcher is not None)
+        if open_launcher is not None:
+            self.launcher_button.clicked.connect(open_launcher)
         actions.addWidget(self.save_button)
         actions.addWidget(self.delete_button)
+        actions.addWidget(self.launcher_button)
         actions.addStretch()
         actions.addWidget(self.export_button)
         right_layout.addLayout(actions)
@@ -347,5 +360,7 @@ class VaultManagerWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._confirm_pending_edit():
             event.accept()
+            if self._quit_on_close is not None:
+                self._quit_on_close()
         else:
             event.ignore()

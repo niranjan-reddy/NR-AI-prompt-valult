@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ContextVault
+Comment=Search and manage reusable prompts and context
+Exec=/usr/bin/contextvault
+Icon=contextvault
+Terminal=false
+Categories=Utility;Office;
+StartupNotify=true
+StartupWMClass=ContextVault
