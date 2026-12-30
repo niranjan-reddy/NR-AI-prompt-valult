@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller onedir configuration for ContextVault."""
 
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
@@ -55,7 +56,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=str(BUILD_DIR / "ContextVault.ico"),
+    icon=str(BUILD_DIR / "ContextVault.ico") if sys.platform == "win32" else None,
 )
 coll = COLLECT(
     exe,

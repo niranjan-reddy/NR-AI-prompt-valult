@@ -1,6 +1,6 @@
 # ContextVault
 
-ContextVault is a local-first prompt and context snippet vault for Windows. It keeps reusable AI instructions in a searchable SQLite database and makes the same vault available through a desktop launcher, a management window, and an optional browser companion.
+ContextVault is a local-first prompt and context snippet vault for Windows and Linux, with native-source setup instructions for BSD. It keeps reusable AI instructions in a searchable SQLite database and makes the same vault available through a desktop launcher, a management window, and an optional browser companion.
 
 ## Features
 
@@ -8,7 +8,7 @@ ContextVault is a local-first prompt and context snippet vault for Windows. It k
 - **Template variables:** snippets can contain `{{project}}`-style placeholders; ContextVault prompts for their values before rendering.
 - **Vault manager:** create, edit, filter, favorite, and delete snippets; preview Markdown and detect variables while editing.
 - **Import and export:** import `.junie/guidelines.md` or `.cursorrules` as a snippet, and export the vault as individual Markdown files.
-- **System tray:** keep the app available in the background, open the manager or web companion, and export a Markdown backup.
+- **System tray:** when a tray is available, keep the app in the background, open the manager or web companion, and export a Markdown backup. Without a tray, the manager opens on startup and closing it exits the app.
 - **Web companion:** use the shared vault at `http://127.0.0.1:8765` from a desktop or mobile browser on the local machine.
 - **Local-first storage:** SQLite uses WAL mode and FTS5. Data is stored in the per-user directory selected by `platformdirs` (see `src/contextvault/config.py`); it is not uploaded to a ContextVault service.
 
@@ -58,7 +58,40 @@ The desktop and web companion share one `SnippetRepository` instance in the runn
 4. Create a Python run configuration for the root `main.py`, with the working directory set to the repository root. Start the application with `python main.py`.
 5. Run the tests from the project root with `python -m pytest -q`. `pytest.ini` configures imports from `src/`.
 
-The UI can be tested without a display on supported development environments with `QT_QPA_PLATFORM=offscreen python -m pytest -q`. Global input hooks, the native Windows tray, and native paste injection should be validated on Windows.
+The UI can be tested without a display on supported development environments with `QT_QPA_PLATFORM=offscreen python -m pytest -q`. Global input hooks and native tray behavior should be validated on the target desktop; the quick launcher is also available from the manager when a global hotkey is unavailable.
+
+## Linux installer and build
+
+The Linux workflow builds a native x86-64 onedir application and Debian package on Ubuntu 22.04. Install the downloaded `.deb` on a compatible Debian or Ubuntu system with:
+
+```bash
+sudo apt install ./ContextVault-1.0.0-amd64.deb
+```
+
+The package installs the app-menu entry and `contextvault` command; `apt` resolves the required Qt/X11 libraries and a clipboard helper for X11 or Wayland. It preserves the per-user vault data when removed. The tray is used when available; otherwise ContextVault opens the manager directly. `pynput` global shortcuts work best on X11 and may be restricted by Wayland; use **Open Quick Launcher** in the manager when the global shortcut is unavailable.
+
+Build locally on a Linux system with `dpkg`/`dpkg-deb` and Python 3.12 or newer:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
+PYTHON=.venv/bin/python CONTEXTVAULT_VERSION=1.0.0 bash build/build_linux.sh
+```
+
+The script runs the tests, generates the Linux PNG icon, builds `dist/ContextVault/`, and creates `build/output/ContextVault-1.0.0-<architecture>.deb`. Build on the oldest Linux baseline you intend to support; the resulting PyInstaller bundle is native to its build architecture and is not a BSD installer.
+
+### BSD source setup
+
+There is no Linux `.deb` for BSD. Install a Python version and matching native PySide6/Qt packages from the target BSD distribution's package manager or ports collection, then expose those system packages inside a virtual environment and install the remaining runtime dependencies:
+
+```bash
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements-runtime.txt
+.venv/bin/python main.py
+```
+
+`requirements-runtime.txt` intentionally excludes PySide6 and PyInstaller so the OS-provided Qt binding can be used without building Qt or requiring Linux packaging tools. BSD runtime support is not covered by CI; the available Qt platform plugins and global-input backend depend on the specific BSD release and desktop session.
 
 ## Windows build and installer
 
@@ -90,7 +123,7 @@ The **Windows installer** workflow (`.github/workflows/windows-installer.yml`) r
 3. Run `.\build\build_windows.ps1`; if Inno Setup is not auto-detected, pass `-InnoSetupCompiler` with the full path to `ISCC.exe`.
 4. Confirm the installer exists at `build/output/ContextVault-Setup-v1.0.0.exe` and test-install it in a Windows account. Check both optional installer tasks and verify uninstall removes its startup registration while retaining user data.
 
-The application build is Windows-native: the successful Linux PyInstaller validation build does not produce a Windows installer. Use Windows locally or the Windows GitHub Actions workflow for Windows artifacts. Generated icons, PyInstaller output, test caches, and local SQLite files are excluded by `.gitignore`; packaging source files under `build/` remain versioned.
+The application build is Windows-native: a Linux PyInstaller build produces Linux artifacts, not a Windows installer. Use Windows locally or the Windows GitHub Actions workflow for Windows artifacts. Generated icons, PyInstaller output, test caches, and local SQLite files are excluded by `.gitignore`; packaging source files under `build/` remain versioned.
 
 ## Project layout
 

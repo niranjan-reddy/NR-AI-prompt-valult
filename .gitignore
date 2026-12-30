@@ -30,6 +30,7 @@ build/bdist.*
 
 # Generated packaging assets and outputs (keep build scripts/specs tracked)
 /build/ContextVault.ico
+/build/ContextVault.png
 /build/ContextVault/
 /build/output/
 /build/validation-*/

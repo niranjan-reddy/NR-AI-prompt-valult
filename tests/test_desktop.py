@@ -65,6 +65,26 @@ def test_manager_creates_and_updates_snippets(qt_app, repository):
     manager.close()
 
 
+def test_manager_opens_launcher_manually(qt_app, repository):
+    opened = []
+    manager = VaultManagerWindow(repository, open_launcher=lambda: opened.append(True))
+
+    assert manager.launcher_button.isEnabled()
+    manager.launcher_button.click()
+
+    assert opened == [True]
+    manager.close()
+
+
+def test_manager_quits_application_when_closed_without_tray(qt_app, repository):
+    quit_requests = []
+    manager = VaultManagerWindow(repository, quit_on_close=lambda: quit_requests.append(True))
+
+    manager.close()
+
+    assert quit_requests == [True]
+
+
 def test_manager_filters_by_category_and_tag_and_deletes(qt_app, repository, monkeypatch):
     target = repository.create("Filtered item", "Content", "Client", ["priority", "work"])
     repository.create("Other item", "Content", "Personal", ["home"])
