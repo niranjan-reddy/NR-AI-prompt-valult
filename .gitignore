@@ -38,7 +38,18 @@ ENV/
 *.sqlite3-wal
 *.log
 
+<<<<<<< HEAD
 # Editor and OS files
+=======
+# Generated packaging assets and outputs (keep build scripts/specs tracked)
+/build/ContextVault.ico
+/build/ContextVault.png
+/build/ContextVault/
+/build/output/
+/build/validation-*/
+
+# IDE and operating-system files
+>>>>>>> origin/master
 .idea/
 .vscode/
 .DS_Store
